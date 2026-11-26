@@ -3,6 +3,7 @@ import {
   type AnalyzedTarget,
   type EventPublisher,
 } from "../../core/entities/types";
+import { WebhookDeliveryError } from "../../core/entities/eventDeliveryError";
 
 import { isOsintMode, scanId } from "../../infra/enviromentVariables";
 import { withRetry } from "../../shared/retry";
@@ -26,6 +27,7 @@ export class Orchestrator {
   async start(target: string): Promise<void> {
     const activeWorkers = new Set<Promise<void>>();
     const allTasks: Promise<void>[] = [];
+    const webhookDeliveryErrors: WebhookDeliveryError[] = [];
 
     // Compartido entre todos los workers del escaneo.
     // Solamente se cachean resultados de Nmap, nunca datos HTTP.
@@ -52,6 +54,13 @@ export class Orchestrator {
           PHASES.ORCHESTRATOR,
           `Error no controlado procesando ${sub}: ${getErrorMessage(error)}`,
         );
+
+        // A host-specific discovery/probing error is isolated, but a failed
+        // webhook delivery means the API never received data we are about to
+        // consider complete. Keep scanning, then fail the overall run.
+        if (error instanceof WebhookDeliveryError) {
+          webhookDeliveryErrors.push(error);
+        }
       });
 
       activeWorkers.add(worker);
@@ -61,6 +70,10 @@ export class Orchestrator {
     }
 
     await Promise.all(allTasks);
+
+    if (webhookDeliveryErrors.length > 0) {
+      throw webhookDeliveryErrors[0];
+    }
 
     await this.eventPublisher.publish("phase-1", SCAN_STATUS_COMPLETED, {
       scanId,

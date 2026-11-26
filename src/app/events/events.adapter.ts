@@ -1,4 +1,5 @@
 import type { EventPublisher } from "../../core/entities/types";
+import { WebhookDeliveryError } from "../../core/entities/eventDeliveryError";
 import { WEBHOOK_API } from "../../infra/enviromentVariables";
 import { logger } from "../../shared/systemLogger";
 import { getErrorMessage } from "../../shared/utils/utils";
@@ -94,7 +95,10 @@ export class BunEventPublisher implements EventPublisher {
       }
     }
 
-    throw lastError instanceof Error ? lastError : new Error(getErrorMessage(lastError));
+    throw new WebhookDeliveryError(
+      eventData.event,
+      lastError instanceof Error ? lastError.message : getErrorMessage(lastError),
+    );
   }
 
   async flush(): Promise<void> {

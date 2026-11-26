@@ -12,12 +12,10 @@ export function normalizeRadarTarget(payload: any,scanId:number): AnalyzedTarget
 
   const host = payload.target || payload.host || "";
   
-  // 🟢 Corrección lógica de URL basada en protocolo (Fase 3) o fallback seguro
   const protocol = payload.http_intel?.protocol;
   const isSsl = protocol !== null && protocol !== undefined && protocol !== 0;
   const url = payload.url || (host ? `${isSsl ? "https" : "http"}://${host}` : "");
 
-  // 🟢 Fallback atómico para la estructura de HttpIntel
   const httpIntelNormalized: HttpIntel = {
     protocol: payload.http_intel?.protocol ?? null,
     status: payload.http_intel?.status ?? payload.status_code ?? 0,
@@ -31,10 +29,10 @@ export function normalizeRadarTarget(payload: any,scanId:number): AnalyzedTarget
     poweredBy: payload.http_intel?.poweredBy || null,
     cookies: !!payload.http_intel?.cookies,
     attempts: Array.isArray(payload.http_intel?.attempts) ? payload.http_intel.attempts : [],
+    headers: payload.http_intel?.headers,
     error: payload.http_intel?.error || null,
   };
 
-  // 🟢 Fallback para el sub-objeto WhoisIntel
   const whoisNormalized: WhoisIntel = {
     registrar: payload.whois?.registrar || null,
     creationDate: payload.whois?.creationDate || null,
@@ -46,11 +44,9 @@ export function normalizeRadarTarget(payload: any,scanId:number): AnalyzedTarget
   };
 
   return {
-    // Identificadores de control
     scanId: scanId !== undefined ? Number(scanId) : 0,
     id: payload.id !== undefined ? Number(payload.id) : 0,
     
-    // ResolvedDomain + WebMetadata
     host,
     ip: payload.ip || "0.0.0.0",
     url,
@@ -58,6 +54,10 @@ export function normalizeRadarTarget(payload: any,scanId:number): AnalyzedTarget
     title: payload.title || null,
     webserver: payload.webserver || payload.http_intel?.server || "Desconocido",
     cdn: payload.cdn ?? null,
+    analysis_phase: payload.analysis_phase ?? 2,
+    analysis_state: payload.analysis_state ?? "partial",
+    analysis_confidence: payload.analysis_confidence ?? "low",
+    evidence: payload.evidence,
 
     // ASNIntel (Datos provistos por Docker en Fase 2, se arrastran o inicializan en null)
     asn: payload.asn || null,

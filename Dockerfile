@@ -26,7 +26,7 @@ ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.bu
 
 WORKDIR /app
 
-COPY package.json bun.lockb* ./
+COPY package.json bun.lock* ./
 RUN bun install
 
 COPY . .
@@ -34,4 +34,4 @@ COPY . .
 RUN chmod -R 755 /app
 
 ENTRYPOINT ["bun"]
-CMD ["run","/app/src/core/orchestrator.ts"]
+CMD ["run", "src/app/use-cases/index.ts"]

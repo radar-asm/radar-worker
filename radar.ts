@@ -3,7 +3,7 @@ import { execSync } from "child_process";
 import { showManual } from "./src/core/presentation/manual";
 import { logger } from "./src/shared/systemLogger";
 import { getErrorMessage } from "./src/shared/utils/utils";
-import { isDev, isTest } from "./src/infra/enviromentVariables";
+import { isDev, isTest, WEBHOOK_API } from "./src/infra/enviromentVariables";
 
 const args = process.argv.slice(2);
 const flag = args[0];
@@ -22,7 +22,7 @@ async function main() {
       console.error("❌ Error: Se requiere un dominio raíz. Ejemplo: radar -S nmap.org");
       process.exit(1);
     }
-      
+
     runScanInDocker(param);
     break;
 
@@ -33,31 +33,29 @@ async function main() {
 }
 
 function runScanInDocker(targetDomain: string) {
-  const currentDir = process.cwd(); 
-  
+  const currentDir = process.cwd();
+  const webhookUrl = process.env.WEBHOOK_URL || WEBHOOK_API;
+
   const args = ["run", "--rm"];
 
   if (isDev || isTest) {
     args.push("-it");
     args.push("-v", `${currentDir}:/app`);
-    args.push("--entrypoint", "bun");
   }
+
+  args.push("-e", `WEBHOOK_URL=${webhookUrl}`);
 
   const imageName = isDev || isTest ? "radar" : "Chmod351/radar:latest";
+  args.push("--entrypoint", "bun");
   args.push(imageName);
 
-  // 3. Argumentos de ejecución del contenedor
-  if (isDev || isTest) {
-    args.push("run", "src/app/use-cases/index.ts", targetDomain);
-  } else {
-    args.push(targetDomain);
-  }
+  args.push("run", "src/app/use-cases/index.ts", targetDomain);
 
   try {
     logger.info("DOCKER:", `Ejecutando escaneo para ${targetDomain}...`);
-    
+
     execSync(`docker ${args.join(" ")}`, { stdio: "inherit" });
-    
+
   } catch (error) {
     if (isDev || isTest) {
       logger.error("DOCKER_CRASH:", getErrorMessage(error));

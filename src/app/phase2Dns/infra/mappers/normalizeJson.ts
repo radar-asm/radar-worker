@@ -1,8 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { AnalyzedTarget, HttpIntel } from "../../../../core/entities/types";
-import { CDN_PROVIDERS, emptyWhois, normalizedIntel, SENSORS } from "../../../../shared/utils/const";
+import { CDN_PROVIDERS, SENSORS, emptyWhois, normalizedIntel } from "../../../../shared/utils/const";
 import { normalizeWhois } from "./whois.mapper";
-import { logger } from "../../../../shared/systemLogger";
 
 
 export function normalizeHttpIntel(raw:HttpIntel):HttpIntel {
@@ -21,7 +20,8 @@ export function normalizeHttpIntel(raw:HttpIntel):HttpIntel {
     cookies:Boolean(raw.cookies),
     error:raw.error ?? null,
     attempts:raw.attempts,
-  }; 
+    headers: raw.headers ? { ...raw.headers } : undefined,
+  };
 }
 export function normalizeTarget(raw: AnalyzedTarget|null,scanId:number|bigint): AnalyzedTarget {
   // Si es nulo, generamos el "Grado Cero" del objeto para que el resto del sistema no explote
@@ -33,7 +33,7 @@ export function normalizeTarget(raw: AnalyzedTarget|null,scanId:number|bigint): 
       ip: "0.0.0.0",
       app_status: 0,
       url: "",
-      action:0,
+      action:SENSORS.ACTION.SCAN_FAILED,
       asn:"unknown",
       country:"unknown",
       asn_owner:"unknown",
@@ -47,6 +47,10 @@ export function normalizeTarget(raw: AnalyzedTarget|null,scanId:number|bigint): 
       http_intel: normalizedIntel,
       whois: emptyWhois,
       whois_raw: null,
+      analysis_phase: 2,
+      analysis_state: "partial",
+      analysis_confidence: "low",
+      evidence: { dns: false, asn: false, http: false, whois: false, nmap: false, whatweb: false },
     };
   }
 
@@ -67,6 +71,10 @@ export function normalizeTarget(raw: AnalyzedTarget|null,scanId:number|bigint): 
     webserver: raw.webserver || null,
     cdn: raw.cdn || CDN_PROVIDERS.NONE,
     action: raw.action || SENSORS.ACTION.READY,
+    analysis_phase: raw.analysis_phase ?? 2,
+    analysis_state: raw.analysis_state ?? "partial",
+    analysis_confidence: raw.analysis_confidence ?? "low",
+    evidence: raw.evidence ?? { dns: true, asn: Boolean(raw.asn), http: Boolean(raw.status_code), whois: Boolean(raw.whois), nmap: false, whatweb: false },
     // Aquí está la magia: fallback a array vacío para evitar TypeErrors
     http_stack: Array.isArray(raw.http_stack) ? raw.http_stack : [],
     open_ports: Array.isArray(raw.open_ports) ? raw.open_ports : [],
@@ -74,7 +82,7 @@ export function normalizeTarget(raw: AnalyzedTarget|null,scanId:number|bigint): 
 
     // Si no hay datos, devolvemos null explícito, no un campo faltante
     http_intel: raw.http_intel ? normalizeHttpIntel(raw.http_intel) : normalizedIntel,
-    whois: (typeof raw.whois === "object" && raw.whois !== null) 
-      ? raw.whois 
+    whois: (typeof raw.whois === "object" && raw.whois !== null)
+      ? raw.whois
       : (typeof raw.whois_raw === "string" ? normalizeWhois(raw.whois_raw) : emptyWhois) };
 }

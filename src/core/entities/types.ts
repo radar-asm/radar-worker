@@ -144,9 +144,20 @@ export interface EventPhaseEnd {
   total_subdomains_found: number
 }
 
+export interface EventScanSignal {
+  scanId: number | bigint;
+  id: 0;
+  status: "processing" | "failed";
+  reason?: string;
+}
+
 export interface EventSubdomainAnalisys extends AnalyzedTarget {
 }
 // src/application/ports/EventPublisher.ts
 export interface EventPublisher {
-  publish(event: string, status: string, payload: EventPhaseEnd | EventSubdomainAnalisys): Promise<void>;
+  publish(
+    event: string,
+    status: string,
+    payload: EventPhaseEnd | EventSubdomainAnalisys | EventScanSignal,
+  ): Promise<void>;
 }

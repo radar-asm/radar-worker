@@ -1,9 +1,15 @@
-<p align="center">
-  <img src="https://img.shields.io/github/v/tag/Chmod351/radar?color=green&label=version&sort=semver" alt="Latest version">
-  <img src="https://img.shields.io/github/license/Chmod351/radar" alt="License">
-</p>
+
+  
+![Docker Pulls](https://img.shields.io/docker/pulls/chmod351/radar)
+![Docker Image Version](https://img.shields.io/docker/v/chmod351/radar?sort=semver)
+<img src="https://img.shields.io/github/license/Chmod351/radar-service" alt="License">
+
 
 # RADAR
+
+
+<img width="1043" height="802" alt="2026-11-29_12-17-07" src="https://github.com/user-attachments/assets/a1c45b32-e470-44b0-9f59-b05cf38569d2" />
+
 
 **Reconnaissance & Advanced Data Analysis Runtime** is a TypeScript/Bun command-line tool for discovering and profiling an organization's internet-facing domain assets. It streams discovered subdomains through DNS, network-ownership, web-server, and (unless OSINT-only mode is enabled) service-fingerprinting checks, then sends structured results to a webhook.
 
@@ -120,10 +126,6 @@ RADAR sends scan results only to the configured webhook. The probes also make ou
 
 Webhook failures are logged. Delivery is attempted during the scan, but a failed receiver can mean results are not delivered; use an available, reachable endpoint and monitor its responses.
 
-## ECS/Fargate Tasks
-
-The backend starts one Fargate task per scan with the AWS ECS SDK. ECS launches the scan container directly; the worker does not run an HTTP command server or start nested Docker containers. The backend passes the target as a command argument and supplies `WEBHOOK_URL`, `SCAN_ID`, and `IS_OSINT` as environment overrides. Scan events continue to be delivered to the backend through the configured HTTP webhook.
-
 ## Data Storage
 
 RADAR contains a SQLite schema for scans, targets, infrastructure, ports, and technology stack data. The default database path is in-memory, and worker-launched scans explicitly use an in-memory database, so data is discarded when the process/container exits. Current use cases primarily publish results to the webhook; there is no documented user-facing query command or local report export.
@@ -137,6 +139,9 @@ bun test            # Tests
 ```
 
 For local Docker development, build the image first with `docker build -t radar .`, then invoke the wrapper with `NODE_ENV=dev` as shown above. The wrapper's `test` environment follows the same Docker path.
+
+
+https://radar-dashboard-plum.vercel.app  
 
 ## Responsible Use
 

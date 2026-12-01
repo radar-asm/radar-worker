@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { EventPublisher } from "../../core/entities/types";
 import { WebhookDeliveryError } from "../../core/entities/eventDeliveryError";
-import { WEBHOOK_API } from "../../infra/enviromentVariables";
+import { RADAR_WEBHOOK_SECRET, WEBHOOK_API } from "../../infra/enviromentVariables";
+import { createWebhookSignature } from "./webhookSignature";
 import { logger } from "../../shared/systemLogger";
 import { getErrorMessage } from "../../shared/utils/utils";
 
@@ -16,7 +18,7 @@ export class BunEventPublisher implements EventPublisher {
     logger.info("EVENT", `Webhook configurado: ${this.webhook}`);
   }
 
-  public publish(event: string, status: string, payload: any): Promise<void> {
+  public async publish(event: string, status: string, payload: any): Promise<void> {
     const eventData = {
       timestamp: new Date().toISOString(),
       event,
@@ -24,8 +26,26 @@ export class BunEventPublisher implements EventPublisher {
       payload,
     };
 
+    const eventId = randomUUID();
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const rawBody = JSON.stringify(eventData);
+    const webhookUrl = new URL(this.webhook);
+    const requestTarget = `${webhookUrl.pathname}${webhookUrl.search}`;
+    const signature = createWebhookSignature(
+      RADAR_WEBHOOK_SECRET,
+      timestamp,
+      eventId,
+      requestTarget,
+      rawBody,
+    );
+
     let trackedRequest: Promise<void>;
-    trackedRequest = this.sendWithRetry(eventData)
+    trackedRequest = this.sendWithRetry(eventData, {
+      rawBody,
+      timestamp,
+      eventId,
+      signature,
+    })
       .catch((error: unknown) => {
         logger.error("EVENT", `No se pudo enviar ${event} a ${this.webhook}: ${getErrorMessage(error)}`);
         throw error;
@@ -38,12 +58,20 @@ export class BunEventPublisher implements EventPublisher {
     return trackedRequest;
   }
 
-  private async sendWithRetry(eventData: {
-    timestamp: string;
-    event: string;
-    status: string;
-    payload: unknown;
-  }): Promise<void> {
+  private async sendWithRetry(
+    eventData: {
+      timestamp: string;
+      event: string;
+      status: string;
+      payload: unknown;
+    },
+    authentication: {
+      rawBody: string;
+      timestamp: string;
+      eventId: string;
+      signature: string;
+    },
+  ): Promise<void> {
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
@@ -52,8 +80,11 @@ export class BunEventPublisher implements EventPublisher {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            "X-Radar-Timestamp": authentication.timestamp,
+            "X-Radar-Event-Id": authentication.eventId,
+            "X-Radar-Signature": authentication.signature,
           },
-          body: JSON.stringify(eventData),
+          body: authentication.rawBody,
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
 

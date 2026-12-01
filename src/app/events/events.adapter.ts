@@ -18,7 +18,7 @@ export class BunEventPublisher implements EventPublisher {
     logger.info("EVENT", `Webhook configurado: ${this.webhook}`);
   }
 
-  public publish(event: string, status: string, payload: any): Promise<void> {
+  public async publish(event: string, status: string, payload: any): Promise<void> {
     const eventData = {
       timestamp: new Date().toISOString(),
       event,

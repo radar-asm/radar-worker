@@ -3,7 +3,6 @@ import { execSync } from "child_process";
 import { showManual } from "./src/core/presentation/manual";
 import { logger } from "./src/shared/systemLogger";
 import { getErrorMessage } from "./src/shared/utils/utils";
-import { isDev, isTest, WEBHOOK_API } from "./src/infra/enviromentVariables";
 
 const args = process.argv.slice(2);
 const flag = args[0];
@@ -11,6 +10,33 @@ const param = args[1];
 
 
 async function main() {
+  if (param === "--worker") {
+    const [scanIdArg, isOsintArg, webhookUrlArg, webhookSecretArg] = args.slice(2);
+
+    if (
+      !param ||
+      !scanIdArg ||
+      !isOsintArg ||
+      !webhookUrlArg ||
+      webhookSecretArg === undefined ||
+      !/^\\d+$/.test(scanIdArg) ||
+      (isOsintArg !== "true" && isOsintArg !== "false")
+    ) {
+      console.error(
+        "Invalid worker arguments. Expected: radar <target> --worker <scanId> <isOsint> <webhookUrl> <webhookSecret>",
+      );
+      process.exit(1);
+    }
+
+    process.env.SCAN_ID = scanIdArg;
+    process.env.IS_OSINT = isOsintArg;
+    process.env.WEBHOOK_URL = webhookUrlArg;
+    process.env.RADAR_WEBHOOK_SECRET = webhookSecretArg;
+
+    await import("./src/app/use-cases/index.ts");
+    return;
+  }
+
   if (!flag || flag === "-h" || flag === "--help" || flag === "man") {
     showManual();
     process.exit(0);
@@ -23,7 +49,7 @@ async function main() {
       process.exit(1);
     }
 
-    runScanInDocker(param);
+    await runScanInDocker(param);
     break;
 
   default:
@@ -32,9 +58,9 @@ async function main() {
   }
 }
 
-function runScanInDocker(targetDomain: string) {
+async function runScanInDocker(targetDomain: string): Promise<void> {
   const currentDir = process.cwd();
-  const webhookUrl = process.env.WEBHOOK_URL || WEBHOOK_API;
+  const { isDev, isTest, WEBHOOK_API } = await import("./src/infra/enviromentVariables");\n  const webhookUrl = process.env.WEBHOOK_URL || WEBHOOK_API;
 
   const args = ["run", "--rm"];
 

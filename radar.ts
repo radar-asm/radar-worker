@@ -19,7 +19,7 @@ async function main() {
       !isOsintArg ||
       !webhookUrlArg ||
       webhookSecretArg === undefined ||
-      !/^\\d+$/.test(scanIdArg) ||
+      !/^\d+$/.test(scanIdArg) ||
       (isOsintArg !== "true" && isOsintArg !== "false")
     ) {
       console.error(
@@ -60,7 +60,8 @@ async function main() {
 
 async function runScanInDocker(targetDomain: string): Promise<void> {
   const currentDir = process.cwd();
-  const { isDev, isTest, WEBHOOK_API } = await import("./src/infra/enviromentVariables");\n  const webhookUrl = process.env.WEBHOOK_URL || WEBHOOK_API;
+  const { isDev, isTest, WEBHOOK_API } = await import("./src/infra/enviromentVariables");
+  const webhookUrl = process.env.WEBHOOK_URL || WEBHOOK_API;
 
   const args = ["run", "--rm"];
 

@@ -40,7 +40,7 @@ export class Orchestrator {
       `Iniciando escaneo... [Modo OSINT: ${isOsintMode}]`,
     );
 
-    const subdomainStream = streamAllSubdomains(target, scanId);
+    const subdomainStream = streamAllSubdomains(target);
 
     for await (const sub of subdomainStream) {
       totalOfSubs++;

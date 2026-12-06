@@ -24,6 +24,7 @@ export default [
       "@typescript-eslint": typescriptEslint,
     },
     rules: {
+      "no-unused-vars": "off",
       "indent": ["error", 2],
       "semi": ["error", "always"],
       "quotes": ["error", "double"],

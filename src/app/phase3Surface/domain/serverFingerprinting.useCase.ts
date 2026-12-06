@@ -1,5 +1,5 @@
 import type { AnalyzedTarget, HttpIntel } from "../../../core/entities/types";
-import { isOsintMode } from '../../../infra/enviromentVariables';
+import { isOsintMode } from "../../../infra/enviromentVariables";
 import { withRetry } from "../../../shared/retry";
 import { logger } from "../../../shared/systemLogger";
 import { normalizedIntel } from "../../../shared/utils/const";
@@ -14,7 +14,7 @@ export async function fingerprintingPhase(target: AnalyzedTarget, scanId: number
   try {
     logger.info("FINGERPRINTING:", `target: ${target.host}`);
 
-    const httpData = await withRetry("http-intel", () => getWebIntel(target.url), { retries: 2 })
+    const httpData = await withRetry("http-intel", () => getWebIntel(target.url), { retries: 2 });
 
     const httpIntelNormalized = normalizeHttpIntel(httpData.http_intel as HttpIntel);
 

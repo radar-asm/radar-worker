@@ -1,4 +1,4 @@
-export const SCAN_STATUS_COMPLETED="completed"
+export const SCAN_STATUS_COMPLETED = "completed";
 export interface Technology {
   name: string;
   version: string | null;

@@ -3,10 +3,9 @@ import { PHASES } from "../../../shared/utils/const";
 import { getErrorMessage } from "../../../shared/utils/utils";
 import { runSubdomainStream } from "../infra/subdomain.adapter";
 import { getReconSources } from "../infra/recon.probes";
-import { reconService } from "./phase1.repository";
 
 
-export async function* streamAllSubdomains(target: string,scanId:number|bigint): AsyncIterable<string> {
+export async function* streamAllSubdomains(target: string): AsyncIterable<string> {
   logger.info(PHASES.RECON, `[*] Radar activado: Escaneo paralelo para ${target}`);
   const sources=getReconSources(target);
   const emitedSubdomains = new Set<string>();
@@ -23,15 +22,13 @@ export async function* streamAllSubdomains(target: string,scanId:number|bigint):
         const cleanSub=sub.trim().toLowerCase();
         if (emitedSubdomains.has(cleanSub)) continue; 
 
-        if (await reconService.processDiscovery(sub, scanId, target)) {
-          emitedSubdomains.add(cleanSub);
-          totalFound++;
-          outputQueue.push(cleanSub);
+        emitedSubdomains.add(cleanSub);
+        totalFound++;
+        outputQueue.push(cleanSub);
 
-          if (signalResolver) {
-            signalResolver();
-            signalResolver = null;
-          }
+        if (signalResolver) {
+          signalResolver();
+          signalResolver = null;
         }
       }
     } catch (e){
